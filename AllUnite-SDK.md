@@ -10,7 +10,7 @@ The purpose of this document is to describe how to integrate AllUnite SDK in an 
 AllUnite SDK designed to match consumer's web profile to their physical device and to track
 consumers in the physical world.
 
-![Overal schema](https://raw.githubusercontent.com/allunite/mobile-unity-sdk-ios/master/scheme_v3.2.png?token=AOPYIttZANDQAXmfOTI6KemHqjuViSPLks5Zr8eiwA%3D%3D)
+![Overal schema](https://s3-eu-west-1.amazonaws.com/allunite-main/doc/scheme_v3.2.png)
 
 How it works (workflow)
 ===============================
