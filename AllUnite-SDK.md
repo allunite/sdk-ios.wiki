@@ -55,7 +55,7 @@ We recommend installing AlluniteSdk with CocoaPods. CocoaPods is an Objective-C 
 
 Add a dependency to your Podfile in your Xcode project directory:
 ```ruby
-pod 'AlluniteSdk', :git => 'https://github.com/allunite/io-sdk.git', :tag => '1.2.11'
+pod 'AlluniteSdk', :git => 'https://github.com/allunite/io-sdk.git', :tag => '1.2.13'
 ```
 
 Now you can install the AlluniteSdk dependency in your project:
@@ -114,10 +114,14 @@ For location and beacon tracking add this to info.plist :
 	
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Bluetooth Peripheral Usage Description</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Description to user - location usage</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Description to user - location always usage</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Description to user - location when in use</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Description to user - location always and when in use</string>
 ...
 </dict>
 </plist>
@@ -183,10 +187,10 @@ class YouViewController: UIViewController {
     
     func bindAndTrackDevice() {
         
-        alluniteSdk.requestAutorizationStatus { (status: CLAuthorizationStatus) in
+        alluniteSdk.requestAutorizationStatus(AllUniteSdkAuthorizationAlgorithm.customAlwaysTwoDialog) { [weak self, sdk = self.alluniteSdk] (status: CLAuthorizationStatus) in
             
             if status == CLAuthorizationStatus.notDetermined {
-                self.alluniteSdk.requestAutorizationStatus()
+                sdk.requestAutorizationStatusAlways()
                 return
             }
             
@@ -196,7 +200,7 @@ class YouViewController: UIViewController {
                 if status == CLAuthorizationStatus.denied {
                     let alert = UIAlertController(title: "Alert", message: "User has explicitly denied authorization for this application, or location services are disabled in Settings.", preferredStyle: UIAlertControllerStyle.alert)
                     alert.addAction(UIAlertAction(title: "Ok", style: UIAlertActionStyle.default, handler: nil))
-                    self.present(alert, animated: true, completion: nil)
+                    self?.present(alert, animated: true, completion: nil)
                     return
                 }
                 
@@ -204,13 +208,13 @@ class YouViewController: UIViewController {
                 return
             }
             
-            self.alluniteSdk.reinitilize({ (error) in
+            sdk.reinitilize({ (error) in
                 if let err = error {
                     print("Reinitilize failed. Reason: \(err.localizedDescription)")
                     return
                 }
                 
-                self.alluniteSdk.startTrackingBeacon({ (error) in
+                sdk.startTrackingBeacon({ (error) in
                     if let _ = error {
                         print("startTrackingBeacon failed")
                         return
@@ -220,7 +224,7 @@ class YouViewController: UIViewController {
                     print("Beacon detected")
                 }
                 
-                self.alluniteSdk.bindDevice({ (error) in
+                sdk.bindDevice({ (error) in
                     if let _ = error {
                         print("bindDevice failed.")
                         return
