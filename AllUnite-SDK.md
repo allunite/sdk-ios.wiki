@@ -109,6 +109,7 @@ For location and beacon tracking add this to info.plist :
 	<array>
 		...
 		<string>bluetooth-central</string>
+		<string>fetch</string>
 		...
 	</array>
 	
@@ -149,6 +150,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         // handle your url
         return true
+    }
+
+    func application(_ application: UIApplication, performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // Background fetch
+        alluniteSdk.backgroundFetch {
+            // Background fetch completed
+            completionHandler(UIBackgroundFetchResult.noData)
+        }
+        
+	// yours background fetch
     }
 }
 ```
