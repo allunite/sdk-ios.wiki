@@ -15,26 +15,25 @@ consumers in the physical world.
 How it works (workflow)
 ===============================
 
-##### 1. Request consumer's permission (**REQUIRED**)
+##### 1. Match physical device (**REQUIRED**)
+To match the device we need to open web browser and do a few redirects to link consumer's cookies with device ID.
+Finally consumer's journey ends on a landing page that tries to open Application at once or makes it possible to open Application later.
+
+Method alluniteSdk.bindDevice() performs matching process described above.
+
+##### 2. Request consumer's permission (**REQUIRED**)
 Tracking technology requires location permission that should be requested from a consumer.
 Call to alluniteSdk.requestAutorizationStatus() method shows the dialog if permission has not been requested already.
-AllUnite SDK neither does device matching nor tracks the device in case location permission is not provided.
+AllUnite SDK doesn't tracks the device in case location permission is not provided.
 
 You can enable or disable SDK explicitly using application URI (deep link) [app_schema]://allunite-sdk-mode?enable=[true/false].
 To make it possible you would need to override system application public function and call alluniteSdk.open() as it described in "Init AllUniteSdk in application delegate" below.
 
 It can be useful if Application shows Terms & Conditions page that has "OK" and "No Thanks" options.
-In this case "No Thanks" button opens [app_schema]://allunite-sdk-mode?enable=false that disables AllUnite SDK functionality, 
-"OK" button can starts matching process directly in the browser (we need to customize it first) or using alluniteSdk.bindDevice() method (see next paragraph).
+In this case "No Thanks" button opens [app_schema]://allunite-sdk-mode?enable=false that disables AllUnite SDK functionality, "OK" button can starts matching process directly in the browser (we need to customize it first) or using alluniteSdk.bindDevice() method (see previous paragraph).
 
 Alternative way to switch SDK on/off is alluniteSdk.setSdkEnabled([true/false]) method.
 Method alluniteSdk.isSdkEnabled() shows you current state.
-
-##### 2. Match phisycal device (**REQUIRED**)
-To match the device we need to open web browser and do a few redirects to link consumer's cookies with device ID.
-Finally consumer's journey ends on a landing page that tries to open Application at once or makes it possible to open Application later.
-
-Method alluniteSdk.bindDevice() performs matching process described above.
 
 ##### 3. Start beacon tracking (**REQUIRED**)
 To start tracking you need to call alluniteSdk.startTrackingBeacon() method.
@@ -198,30 +197,37 @@ class YouViewController: UIViewController {
     
     func bindAndTrackDevice() {
         
-        alluniteSdk.requestAutorizationStatus(AllUniteSdkAuthorizationAlgorithm.customAlwaysTwoDialog) { [weak self, sdk = self.alluniteSdk] (status: CLAuthorizationStatus) in
-            
-            if status == CLAuthorizationStatus.notDetermined {
-                sdk.requestAutorizationStatusAlways()
+        alluniteSdk.reinitilize({ [weak self, sdk = self.alluniteSdk] (error) in
+            if let err = error {
+                print("Failed. Reason: \(err.localizedDescription)")
                 return
             }
             
-            if     status != CLAuthorizationStatus.authorizedWhenInUse
-                && status != CLAuthorizationStatus.authorizedAlways {
-                
-                if status == CLAuthorizationStatus.denied {
-                    let alert = UIAlertController(title: "Alert", message: "User has explicitly denied authorization for this application, or location services are disabled in Settings.", preferredStyle: UIAlertControllerStyle.alert)
-                    alert.addAction(UIAlertAction(title: "Ok", style: UIAlertActionStyle.default, handler: nil))
-                    self?.present(alert, animated: true, completion: nil)
+            sdk.bindDevice({ (error) in
+                if let _ = error {
+                    print("bindDevice failed.")
+                    return
+                }
+                print("bindDevice success")
+            })
+            
+            sdk.requestAutorizationStatus(AllUniteSdkAuthorizationAlgorithm.always) { (status: CLAuthorizationStatus) in
+                if status == CLAuthorizationStatus.notDetermined {
+                    //sdk.requestAutorizationStatus()
                     return
                 }
                 
-                print("App don't have permission using Location Service")
-                return
-            }
-            
-            sdk.reinitilize({ (error) in
-                if let err = error {
-                    print("Reinitilize failed. Reason: \(err.localizedDescription)")
+                if     status != CLAuthorizationStatus.authorizedWhenInUse
+                    && status != CLAuthorizationStatus.authorizedAlways {
+                    
+                    if (status == CLAuthorizationStatus.denied) {
+                        let alert = UIAlertController(title: "Alert", message: "User has explicitly denied authorization for this application, or location services are disabled in Settings.", preferredStyle: UIAlertControllerStyle.alert)
+                        alert.addAction(UIAlertAction(title: "Ok", style: UIAlertActionStyle.default, handler: nil))
+                        self?.present(alert, animated: true, completion: nil)
+                        return
+                    }
+                    
+                    print("app don't have permission using Location Service")
                     return
                 }
                 
@@ -234,16 +240,8 @@ class YouViewController: UIViewController {
                 }) { (beaconinfo) in
                     print("Beacon detected")
                 }
-                
-                sdk.bindDevice({ (error) in
-                    if let _ = error {
-                        print("bindDevice failed.")
-                        return
-                    }
-                    print("bindDevice success")
-                })
-            })
-        }
+            }
+        })
     }
     
     func bindFacebookProfile() {
